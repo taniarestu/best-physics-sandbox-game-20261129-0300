@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TUMBLEWORKS: Gravity Yard — Physics Sandbox</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; background: #1a1025; overflow: hidden;
+    font-family: "Trebuchet MS", Verdana, sans-serif; }
+  #app { position: relative; width: 1280px; height: 800px; margin: 0 auto;
+    background: #2a1638; box-shadow: 0 0 60px rgba(0,0,0,.6); }
+  #game { display: block; width: 1280px; height: 800px; }
+  #hud { position: absolute; left: 0; top: 0; width: 1280px; height: 52px;
+    display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    background: linear-gradient(180deg, rgba(20,8,32,.92), rgba(20,8,32,.72));
+    color: #ffe9c9; z-index: 5; border-bottom: 2px solid #ff9a3c; }
+  #hud .logo { font-size: 21px; font-weight: 900; letter-spacing: 1px; color: #ffb347;
+    text-shadow: 0 2px 0 #7a2d00; white-space: nowrap; }
+  #hud .logo small { font-size: 11px; color: #ffd9a0; letter-spacing: 2px; }
+  #hud .level-name { font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; }
+  #hud .stat { font-size: 13px; font-weight: 700; background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 4px 9px; white-space: nowrap; }
+  #hud .stat b { color: #ffd23c; }
+  #hud .spacer { flex: 1; }
+  .hbtn { font-family: inherit; font-size: 14px; font-weight: 800; color: #2a1503;
+    background: linear-gradient(180deg, #ffd23c, #ff9a3c); border: 0; border-radius: 9px;
+    padding: 8px 14px; cursor: pointer; box-shadow: 0 3px 0 #a34d00; white-space: nowrap; }
+  .hbtn:hover { filter: brightness(1.08); }
+  .hbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a34d00; }
+  .hbtn.ghost { background: rgba(255,255,255,.16); color: #ffe9c9; box-shadow: 0 3px 0 rgba(0,0,0,.35);
+    border: 1px solid rgba(255,255,255,.3); }
+  .hbtn.playing { background: linear-gradient(180deg, #8be26b, #3fae4a); color: #062b0a; box-shadow: 0 3px 0 #1d6b26; }
+  #toolbar { position: absolute; left: 10px; top: 64px; width: 196px; z-index: 5;
+    background: rgba(24,10,40,.88); border: 2px solid #ff9a3c; border-radius: 12px; padding: 8px;
+    color: #ffe9c9; }
+  #toolbar h2 { font-size: 13px; letter-spacing: 2px; color: #ffb347; text-align: center;
+    margin-bottom: 6px; text-transform: uppercase; }
+  .part-btn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left;
+    font-family: inherit; font-size: 13px; font-weight: 700; color: #fff;
+    background: rgba(255,255,255,.08); border: 2px solid rgba(255,255,255,.18);
+    border-radius: 9px; padding: 6px 8px; margin-bottom: 5px; cursor: pointer; }
+  .part-btn:hover { background: rgba(255,255,255,.18); }
+  .part-btn.selected { background: #ff9a3c; color: #2a1503; border-color: #ffd23c; }
+  .part-btn .swatch { width: 26px; height: 18px; border-radius: 4px; flex: none;
+    border: 1px solid rgba(0,0,0,.4); }
+  .part-btn .cost { margin-left: auto; font-size: 11px; background: rgba(0,0,0,.35);
+    border-radius: 6px; padding: 2px 6px; color: #ffd23c; }
+  .tool-row { display: flex; gap: 5px; margin-top: 6px; }
+  .tool-row button { flex: 1; font-family: inherit; font-size: 12px; font-weight: 800;
+    padding: 6px 2px; border-radius: 8px; border: 1px solid rgba(255,255,255,.3);
+    background: rgba(255,255,255,.12); color: #ffe9c9; cursor: pointer; }
+  .tool-row button.selected { background: #ff5a5a; color: #fff; }
+  #toolbar .hint { font-size: 11px; line-height: 1.45; color: #d9c2f5; margin-top: 7px; }
+  #windBadge { position: absolute; right: 12px; top: 64px; z-index: 5; font-size: 13px; font-weight: 800;
+    color: #bfe8ff; background: rgba(10,30,60,.8); border: 1px solid #5fb7ff; border-radius: 9px;
+    padding: 6px 10px; }
+  #toast { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 6;
+    font-size: 15px; font-weight: 800; color: #fff; background: rgba(20,8,32,.9);
+    border: 2px solid #ffd23c; border-radius: 10px; padding: 8px 16px; display: none; }
+  .overlay { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; z-index: 10;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(12,4,24,.72); }
+  .overlay.open { display: flex; }
+  .panel { width: 640px; max-height: 720px; overflow-y: auto; background: linear-gradient(180deg, #3a1c5c, #241040);
+    border: 3px solid #ff9a3c; border-radius: 18px; padding: 26px 30px; color: #ffe9c9;
+    box-shadow: 0 18px 60px rgba(0,0,0,.6); text-align: center; }
+  .panel h1 { font-size: 34px; color: #ffb347; text-shadow: 0 3px 0 #7a2d00; letter-spacing: 1px; }
+  .panel h1 .sub { display: block; font-size: 15px; color: #ffd9a0; letter-spacing: 4px; margin-top: 2px; }
+  .panel h2 { font-size: 24px; color: #ffd23c; margin-bottom: 8px; }
+  .panel p { font-size: 15px; line-height: 1.55; color: #f3e6ff; margin: 10px 0; }
+  .panel .big { font-size: 20px; font-weight: 800; color: #fff; }
+  .stars { font-size: 44px; letter-spacing: 6px; color: #ffd23c; text-shadow: 0 3px 0 #a34d00; margin: 6px 0; }
+  .stars .off { color: #6b5a80; text-shadow: none; }
+  .menu-btn { display: block; width: 100%; font-family: inherit; font-size: 18px; font-weight: 800;
+    color: #2a1503; background: linear-gradient(180deg, #ffd23c, #ff9a3c); border: 0; border-radius: 12px;
+    padding: 13px; margin: 9px 0; cursor: pointer; box-shadow: 0 4px 0 #a34d00; }
+  .menu-btn:hover { filter: brightness(1.08); }
+  .menu-btn.ghost { background: rgba(255,255,255,.14); color: #ffe9c9; box-shadow: 0 4px 0 rgba(0,0,0,.35);
+    border: 1px solid rgba(255,255,255,.3); }
+  .level-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 12px 0; }
+  .level-btn { font-family: inherit; text-align: left; background: rgba(255,255,255,.09);
+    border: 2px solid rgba(255,255,255,.22); border-radius: 12px; padding: 11px 12px;
+    color: #fff; cursor: pointer; }
+  .level-btn:hover { border-color: #ffd23c; background: rgba(255,255,255,.16); }
+  .level-btn b { font-size: 15px; display: block; }
+  .level-btn span { font-size: 12px; color: #d9c2f5; line-height: 1.35; display: block; margin-top: 3px; }
+  .level-btn .lv-stars { color: #ffd23c; font-size: 15px; letter-spacing: 2px; }
+  .tiny { font-size: 12px; color: #b9a3d9; line-height: 1.5; }
+  kbd { background: rgba(255,255,255,.18); border-radius: 5px; padding: 1px 6px; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game" width="1280" height="800"></canvas>
+
+  <div id="hud">
+    <div class="logo">TUMBLEWORKS <small>GRAVITY YARD</small></div>
+    <div class="level-name" id="hudLevel">Menu</div>
+    <div class="stat">Budget <b id="hudBudget">0</b></div>
+    <div class="stat">Score <b id="hudScore">0</b></div>
+    <div class="stat" id="hudStars">Stars 0/18</div>
+    <div class="spacer"></div>
+    <button class="hbtn ghost" id="btnMute" title="Mute (M)">Sound: ON</button>
+    <button class="hbtn ghost" id="btnMenu" title="Back to menu">Menu</button>
+    <button class="hbtn ghost" id="btnReset" title="Reset level (R)">Reset</button>
+    <button class="hbtn" id="btnPlay" title="Play / Pause (Space)">▶ Play</button>
+  </div>
+
+  <div id="toolbar">
+    <h2>Build Parts</h2>
+    <div id="partList"></div>
+    <div class="tool-row">
+      <button id="toolErase" title="Erase a placed part">Erase</button>
+      <button id="toolRotate" title="Rotate ghost 15 degrees (Q / E)">Rotate</button>
+    </div>
+    <div class="hint" id="toolbarHint">Drag a part, then click the yard to place it. <kbd>Q</kbd>/<kbd>E</kbd> rotate, <kbd>Space</kbd> play, <kbd>R</kbd> reset.</div>
+  </div>
+
+  <div id="windBadge">Wind → 0</div>
+  <div id="toast"></div>
+
+  <div class="overlay open" id="overlayMenu">
+    <div class="panel">
+      <h1>TUMBLEWORKS<span class="sub">GRAVITY YARD</span></h1>
+      <p class="big">Build it. Break it. Build it better.</p>
+      <p>A 2D physics sandbox. Stack beams, bolt on wheels, strap on rockets and
+      balloons, then press Play and watch your contraption stand, fly — or tumble
+      gloriously into the dust.</p>
+      <button class="menu-btn" id="btnStartChallenges">Play Challenges</button>
+      <button class="menu-btn" id="btnStartSandbox">Free Play Sandbox</button>
+      <button class="menu-btn ghost" id="btnHowTo">How to Play</button>
+      <p class="tiny">6 challenges, 18 stars, one very patient yard. Progress saves on this device.
+      Best with mouse + keyboard. Sound on for the full rumble.</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayLevels">
+    <div class="panel">
+      <h2>Choose a Challenge</h2>
+      <p>Build within budget, press Play, and beat the goal. Earn up to 3 stars per level.</p>
+      <div class="level-grid" id="levelGrid"></div>
+      <button class="menu-btn ghost" id="btnLevelsBack">Back</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayHow">
+    <div class="panel">
+      <h2>How to Play</h2>
+      <p style="text-align:left">
+      <b>Build:</b> pick a part from the toolbar, move the ghost over the yard, click to place.
+      Parts weld together where they touch.<br><br>
+      <b>Rotate:</b> <kbd>Q</kbd> / <kbd>E</kbd> or the Rotate button turns the ghost 15&deg;.
+      Arrow keys nudge it 1 px (<kbd>Shift</kbd> = 10 px).<br><br>
+      <b>Rope / Spring:</b> select it, then click two placed parts to link them.<br><br>
+      <b>Play:</b> <kbd>Space</kbd> runs the physics. <kbd>R</kbd> resets the level.
+      Click TNT while playing to blow it up. Click a cannonball while playing to fire it.<br><br>
+      <b>Goal:</b> each challenge shows its goal at the top. Balloons lift, rockets push,
+      glass shatters, and everything obeys gravity and wind.</p>
+      <button class="menu-btn" id="btnHowBack">Got it</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayPause">
+    <div class="panel">
+      <h2>Paused</h2>
+      <p>Take a breath. The yard will wait.</p>
+      <button class="menu-btn" id="btnResume">Resume</button>
+      <button class="menu-btn ghost" id="btnPauseRestart">Restart Level</button>
+      <button class="menu-btn ghost" id="btnPauseMenu">Quit to Menu</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlayResult">
+    <div class="panel">
+      <h2 id="resultTitle">Challenge Complete!</h2>
+      <div class="stars" id="resultStars"></div>
+      <p class="big" id="resultLine">Bridge crossed!</p>
+      <p id="resultDetail"></p>
+      <button class="menu-btn" id="btnNextLevel">Next Challenge</button>
+      <button class="menu-btn ghost" id="btnReplayLevel">Play Again</button>
+      <button class="menu-btn ghost" id="btnResultMenu">Level Select</button>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/matter.min.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/save.js"></script>
+<script src="src/physics.js"></script>
+<script src="src/parts.js"></script>
+<script src="src/levels.js"></script>
+<script src="src/render.js"></script>
+<script src="src/input.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
